@@ -7,18 +7,15 @@ from pydantic import BaseModel, BeforeValidator, ConfigDict, Field
 from pydantic_core import PydanticKnownError
 
 Category = Literal["UTILITIES", "GROCERIES", "TRANSPORT", "RESTAURANTS", "ENTERTAINMENT", "OTHER"]
-FORMA_VALUTA = r"^[A-Z]{3}$"  # una sola, per il singolo movimento e per la riga del file
+FORMA_VALUTA = r"^[A-Z]{3}$"
 
 
 def solo_cifre_e_punto(v: object) -> object:
-    # Decimal legge i numeri come li scrive Python: «1_000» sarebbe 1000, e «1.23457E+05», che
-    # Excel scrive al posto di 123456.78, sarebbe 123457. In un estratto sono righe sbagliate.
     if isinstance(v, str) and not re.fullmatch(r"[+-]?[0-9.]+", v.strip()):
         raise PydanticKnownError("decimal_parsing")
     return v
 
 
-# uno solo, per il singolo movimento e per la riga del file
 Importo = Annotated[Decimal, Field(gt=0), BeforeValidator(solo_cifre_e_punto)]
 
 

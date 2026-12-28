@@ -1,4 +1,3 @@
-# tests/test_extension_g2.py — la proprietà: lo stesso errore si legge uguale, da qualunque strada
 from fastapi.testclient import TestClient
 
 from src.main import app
@@ -7,7 +6,6 @@ client = TestClient(app, raise_server_exceptions=False)
 
 
 def test_lo_stesso_errore_si_legge_uguale_nella_richiesta_e_nel_file() -> None:
-    # lo stesso movimento, con tre campi sbagliati: prima da solo, poi come riga 2 di un file
     richiesta = client.post(
         "/api/ai/categorize", json={"description": "  ", "amount": "12,50", "currency": "euro"}
     )
@@ -16,7 +14,6 @@ def test_lo_stesso_errore_si_legge_uguale_nella_richiesta_e_nel_file() -> None:
         files={"file": ("e.csv", 'date,description,amount,currency\n2026-09-01,  ,"12,50",euro\n')},
     )
 
-    # tutti e tre, ognuno con cosa c'era e cosa serviva, in una lingua che non è quella di Pydantic
     attesi = [
         {"field": "description", "received": "  ", "expected": "un testo non vuoto"},
         {

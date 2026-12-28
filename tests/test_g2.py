@@ -109,7 +109,6 @@ def test_richiesta_malformata_dice_quale_campo_nella_busta():
     assert r.json()["error"] == "VALIDATION_ERROR"
     campi = {d["field"] for d in r.json()["details"]}
     assert campi == {"description", "amount", "currency"}
-    # il valore ricevuto torna accorciato, mai intero; e uno che non si può riscrivere non fa 500
     assert "x" * 41 not in categorizza("x" * 5000).text
     rotto = client.post(
         "/api/ai/categorize",
@@ -196,16 +195,13 @@ def test_una_data_come_timestamp_non_passa_e_il_bom_di_excel_si():
     )
 
 
-# ------------------------------------------------------------------ dalla revisione del Giorno 2
 def test_il_500_si_legge_anche_dal_browser():
     r = client.get("/boom", headers={"Origin": "http://localhost:5173"})
     assert r.status_code == 500 and set(r.json()) == BUSTA
-    # senza questo header il browser nasconde la risposta alla pagina
     assert r.headers["access-control-allow-origin"] == "http://localhost:5173"
 
 
 def test_un_importo_scritto_come_in_python_non_passa():
-    # Decimal li accetterebbe tutti e tre: 1000, 1000 e 123457 (quello che resta di 123456.78)
     for importo in ("1_000", "1e3", "1.23457E+05"):
         r = importa(f"date,description,amount,currency\n2026-09-01,Coop,{importo},EUR\n".encode())
         assert r.json()["imported_count"] == 0

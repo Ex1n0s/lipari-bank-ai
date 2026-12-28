@@ -14,8 +14,9 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from src.api import categorize, chat, glossary, movements
+from src.api import accounts, categorize, chat, glossary, movements
 from src.config import settings
+from src.db.session import database_risponde
 from src.exceptions import AppError, RateLimitError
 from src.services.problems import traduci
 from src.types.error import ErrorResponse, FieldProblem
@@ -38,6 +39,7 @@ class HealthResponse(BaseModel):
     version: str
     environment: str
     credentials: Credentials
+    database: bool
 
 
 app = FastAPI(
@@ -105,8 +107,6 @@ def _campo(loc: tuple[int | str, ...]) -> str:
 
 @app.exception_handler(RequestValidationError)
 async def handle_validation(req: Request, exc: RequestValidationError) -> JSONResponse:
-    # Un dettaglio per campo, nella stessa forma delle righe scartate dall'importazione. Del valore
-    # ricevuto torna solo l'inizio: intero può essere lungo un file, e traduci() lo accorcia.
     # Un corpo che non è JSON non ha un campo: il suo loc è ("body", 0), e si dice «corpo».
     dettagli = [
         traduci(e, "corpo" if e["type"] == "json_invalid" else _campo(e["loc"]))
@@ -123,7 +123,6 @@ async def handle_unexpected(req: Request, exc: Exception) -> JSONResponse:
     logger.exception("errore_non_gestito", extra={"path": req.url.path})  # il dettaglio nel log
     return JSONResponse(
         status_code=500,  # e fuori, niente
-        # di solito lo scrive il middleware; qui serve se l'errore è nato fuori da lui
         headers={"X-Request-Id": getattr(req.state, "request_id", "-")},
         content=_busta(req, 500, "INTERNAL_ERROR", "Errore inatteso"),
     )
@@ -142,8 +141,6 @@ async def add_request_id(
     try:
         response = await call_next(request)
     except Exception as exc:
-        # Il 500 nasce qui dentro, e non fuori da tutti i middleware dove lo farebbe Starlette:
-        # così passa anche dal CORS, e la pagina nel browser può leggerlo
         response = await handle_unexpected(request, exc)
     response.headers["X-Request-Id"] = request_id
     response.headers["X-Process-Time"] = f"{time.perf_counter() - inizio:.4f}"
@@ -159,10 +156,13 @@ app.add_middleware(  # registrato per ultimo: è il più esterno
 )
 
 
-@app.get("/health", response_model=HealthResponse)
-async def health() -> HealthResponse:
+@app.get("/health", response_model=HealthResponse, responses={503: {"model": HealthResponse}})
+async def health(response: Response) -> HealthResponse:
+    database = await database_risponde()
+    if not database:
+        response.status_code = 503
     return HealthResponse(
-        status="UP",
+        status="UP" if database else "DOWN",
         timestamp=datetime.now(UTC).isoformat(),
         app_name=settings.app_name,
         version="1.0.0",
@@ -171,15 +171,19 @@ async def health() -> HealthResponse:
             openai=bool(settings.openai_api_key),
             anthropic=bool(settings.anthropic_api_key),
         ),
+        database=database,
     )
 
 
-# Senza questa riga /docs descrive il 422 con la forma di FastAPI, che non è quella che arriva
 ERRORI: dict[int | str, dict[str, Any]] = {
     422: {"model": ErrorResponse, "description": "Richiesta non valida, nella busta unica"}
 }
+ERRORI_CON_DATABASE = ERRORI | {
+    503: {"model": ErrorResponse, "description": "Il database non risponde"}
+}
 
-app.include_router(chat.router, responses=ERRORI)
+app.include_router(chat.router, responses=ERRORI_CON_DATABASE)
 app.include_router(glossary.router, responses=ERRORI)
 app.include_router(categorize.router, responses=ERRORI)
 app.include_router(movements.router, responses=ERRORI)
+app.include_router(accounts.router, responses=ERRORI_CON_DATABASE)

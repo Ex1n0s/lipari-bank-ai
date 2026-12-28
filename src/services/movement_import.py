@@ -48,7 +48,6 @@ def importa_csv(contenuto: bytes) -> ImportResult:
             problemi.append(scarta(numero, [problema_di_riga(anteprima(linea), atteso)]))
             continue
         if len(campi) != len(INTESTAZIONE):
-            # i casi più comuni: 12,50 senza virgolette fa un campo in più, il «;» ne fa uno solo
             quanti = "1 campo" if len(campi) == 1 else f"{len(campi)} campi"
             atteso = f"{len(INTESTAZIONE)} campi ({','.join(INTESTAZIONE)}), separati da virgola"
             problemi.append(scarta(numero, [problema_di_riga(quanti, atteso)]))
