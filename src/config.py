@@ -1,6 +1,7 @@
 # src/config.py — la configurazione: se manca qualcosa, il progetto non parte e dice cosa
 import re
 import sys
+from decimal import Decimal
 from typing import Literal
 
 from pydantic import Field, ValidationError
@@ -30,12 +31,14 @@ class Settings(BaseSettings):
 
     # facoltative all'avvio: servono dal Giorno 4, e la sonda dice se ci sono
     openai_api_key: str = ""
+    openai_base_url: str | None = None
     anthropic_api_key: str = ""
 
     default_model: str = "gpt-4o-mini"
     embedding_model: str = "text-embedding-3-small"
     max_tokens_per_request: int = 2000
     cors_origins: list[str] = ["http://localhost:5173"]
+    daily_budget_eur: Decimal = Decimal("5.00")  # il tetto di spesa del modello, al giorno
 
 
 def spiega(errore: ValidationError) -> str:

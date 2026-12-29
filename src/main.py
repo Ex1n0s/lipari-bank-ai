@@ -17,7 +17,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from src.api import accounts, categorize, chat, glossary, movements
 from src.config import settings
 from src.db.session import database_risponde
-from src.exceptions import AppError, RateLimitError
+from src.exceptions import AppError, LLMProviderError, RateLimitError
 from src.services.problems import traduci
 from src.types.error import ErrorResponse, FieldProblem
 
@@ -69,6 +69,8 @@ def _busta(
 
 @app.exception_handler(AppError)
 async def handle_app_error(req: Request, exc: AppError) -> JSONResponse:
+    if isinstance(exc, LLMProviderError):
+        logger.error("fornitore_in_errore: %s: %s", exc.message, exc.original)
     headers = {"Retry-After": str(exc.retry_after)} if isinstance(exc, RateLimitError) else None
     return JSONResponse(
         status_code=exc.status_code,

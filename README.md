@@ -63,12 +63,19 @@ docker compose exec postgres createdb -U lipari lipari_ai_test  # solo la prima 
 uv run pytest tests/test_extension_g3.py
 ```
 - **Scelto:** `POST /api/ai/accounts/{account_id}/movements` scrive il movimento e sposta il saldo con un solo `commit`, nel service. La somma la fa il database.
-- **Scartato:** un `commit` in ogni repository, perché se la seconda scrittura fallisce la prima resta; e leggere il saldo, sommare e riscriverlo, perché di due movimenti insieme se ne perde uno.
-- **Come lo so:** il test manda dieci movimenti insieme e ne fa cadere tre a metà: ne restano sette e il saldo cambia di sette. Con i due disegni scartati fallisce.
 
-**Decisione G3, chi chiude la transazione:**
-- **Chi decide che il lavoro è finito:** il service, con un solo `commit` alla fine dell'operazione. Chi lo legge vede dove il lavoro finisce.
-- **Chi se ne accorge se la conferma fallisce:** il client, perché il `commit` avviene prima della risposta: riceve un errore e nel database non resta niente. Lo prova `uv run pytest tests/test_g3.py -k commit`.
-- **Scartato:** il `commit` in `get_db`, dopo lo `yield`. Per default gira a risposta già partita, e il client leggerebbe 200 per un dato che non c'è. Con `scope="function"` si risolve, ma dal service non si vede più dove finisce il lavoro.
+**Decisione G3**
+- il service decide che il lavoro è finit, con un solo `commit` alla fine dell'operazione. Chi lo legge vede dove il lavoro finisce.
+
+**Estensione G4, la risposta che resta anche se chiudi la pagina:**
+```bash
+docker compose up -d
+uv run pytest tests/test_extension_g4.py
+```
+- **Scelto:** se la pagina si chiude a metà, il modello finisce la risposta e la salva con il suo costo. Su 100 pagine chiuse restano 100 risposte, prima nessuna. Non fermo il modello perché il costo sarebbe solo una stima.
+
+**Decisione G4**
+- il costo lo calcola il provider, che conosce token e prezzi, e lo salva il service accanto al messaggio, perché sa di quale conversazione è. Così con una query sola si vede quanto spende in chat ogni operatore, giorno per giorno.
+- il fornitore della chat si cambia con `DEFAULT_MODEL` nel `.env`. `/categorize` invece resta sull'SDK di OpenAI, e con un modello Claude non funziona.
 
 **Prova della ricostruzione:** tempo: 60s, nessun blocco

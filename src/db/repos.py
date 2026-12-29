@@ -1,5 +1,5 @@
-# src/db/repos.py — l'unico posto che sa che esiste un database
-from datetime import date
+#l'unico posto che sa che esiste un database
+from datetime import date, datetime
 from decimal import Decimal
 
 from sqlalchemy import func, select, update
@@ -12,6 +12,9 @@ from src.db.models import Account, ChatMessage, ChatSession, Customer, Movement
 class ChatRepository:
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
+
+    async def release(self) -> None:
+        await self.session.close()
 
     async def create_session(self, user_id: str) -> ChatSession:
         chat = ChatSession(user_id=user_id)
@@ -58,6 +61,18 @@ class ChatRepository:
         result = await self.session.execute(stmt)
         return list(result.scalars().all())
 
+    async def cost_between(self, inizio: datetime, fine: datetime) -> Decimal:
+        """Quanto sono costati i messaggi scritti in un intervallo: la somma, o zero."""
+        speso = await self.session.scalar(
+            select(func.coalesce(func.sum(ChatMessage.cost_eur), 0)).where(
+                ChatMessage.created_at >= inizio, ChatMessage.created_at < fine
+            )
+        )
+        return Decimal(speso or 0)
+
+
+# ---- conti e movimenti: si leggono sempre filtrando per il portafoglio di chi chiede
+
 class AccountRepository:
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
@@ -94,6 +109,15 @@ class AccountRepository:
             .returning(Account.balance)
         )
         return (await self.session.execute(stmt)).scalar_one_or_none()
+
+    async def ids_in_portfolio(self, username: str) -> set[str]:
+        """Gli IBAN dei conti dei clienti nel portafoglio di questo operatore."""
+        stmt = (
+            select(Account.id)
+            .join(Customer, Customer.id == Account.customer_id)
+            .where(Customer.operator == username)
+        )
+        return set((await self.session.scalars(stmt)).all())
 
 
 class MovementRepository:
