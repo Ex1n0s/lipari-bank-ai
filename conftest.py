@@ -14,6 +14,7 @@ os.environ["DATABASE_URL"] = os.environ.get(
     "TEST_DATABASE_URL", "postgresql+asyncpg://lipari:lipari@localhost:5433/lipari_ai_test"
 )
 os.environ.setdefault("JWT_SECRET", "segreto-dei-test-lungo-almeno-trentadue-caratteri")
+os.environ["SOGLIA_SIMILARITA"] = "0.35"
 
 
 @pytest.fixture(scope="session", autouse=True)
@@ -28,13 +29,15 @@ def schema() -> Iterator[None]:
 def modelli_finti() -> Iterator[None]:
     """Dal Giorno 4 nessun test chiama un modello vero: costerebbe, e risponderebbe ogni volta
     in un modo diverso. La chat parla con un finto che ripete la domanda, la categorizzazione
-    usa la regola del Giorno 2. Un test che vuole un modello preciso mette il suo."""
+    usa la regola del Giorno 2, gli embedding sono finti ma coerenti (dal Giorno 5). Un test che
+    vuole un modello preciso mette il suo."""
     from src.api.categorize import get_categorize_service
-    from src.llm.factory import get_llm_provider
+    from src.llm.factory import get_embedder, get_llm_provider
     from src.main import app
-    from tests.finti import CategorizzazioneARegole, ModelloEco
+    from tests.finti import CategorizzazioneARegole, ModelloEco, embedder_finto
 
     app.dependency_overrides[get_llm_provider] = ModelloEco
     app.dependency_overrides[get_categorize_service] = CategorizzazioneARegole
+    app.dependency_overrides[get_embedder] = embedder_finto
     yield
     app.dependency_overrides.clear()

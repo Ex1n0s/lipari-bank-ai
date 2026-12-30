@@ -36,6 +36,7 @@ class Settings(BaseSettings):
 
     default_model: str = "gpt-4o-mini"
     embedding_model: str = "text-embedding-3-small"
+    soglia_similarita: float = Field(default=0.35, ge=0, le=1)
     max_tokens_per_request: int = 2000
     cors_origins: list[str] = ["http://localhost:5173"]
     daily_budget_eur: Decimal = Decimal("5.00")  # il tetto di spesa del modello, al giorno

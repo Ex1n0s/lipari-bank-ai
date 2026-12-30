@@ -4,6 +4,7 @@ from decimal import Decimal
 
 from src.db.repos import ChatRepository
 from src.exceptions import RateLimitError
+from src.llm.types import LLMResponse
 
 
 class CostTracker:
@@ -17,6 +18,10 @@ class CostTracker:
         giorno = giorno or datetime.now(UTC).date()
         inizio = datetime.combine(giorno, time.min, tzinfo=UTC)
         return await self.repo.cost_between(inizio, inizio + timedelta(days=1))
+
+    async def registra(self, risposta: LLMResponse) -> None:
+        self.repo.add_advice_cost(risposta.tokens_used, risposta.cost_eur, risposta.model)
+        await self.repo.session.commit()
 
     async def verifica(self) -> None:
         """Da chiamare PRIMA del modello: dopo, la spesa è già fatta."""

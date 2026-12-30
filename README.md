@@ -78,4 +78,17 @@ uv run pytest tests/test_extension_g4.py
 - il costo lo calcola il provider, che conosce token e prezzi, e lo salva il service accanto al messaggio, perché sa di quale conversazione è. Così con una query sola si vede quanto spende in chat ogni operatore, giorno per giorno.
 - il fornitore della chat si cambia con `DEFAULT_MODEL` nel `.env`. `/categorize` invece resta sull'SDK di OpenAI, e con un modello Claude non funziona.
 
+**Estensione G5, la ricerca che trova anche i codici:**
+```bash
+docker compose up -d
+uv run pytest tests/test_extension_g5.py
+```
+Per rifare la misura sui documenti, con il server acceso:
+```bash
+uv run alembic upgrade head
+uv run python scripts/ingest_docs.py
+uv run python -m scripts.misura_recupero
+```
+- **Scelto:** se nella domanda c'è un codice o una sigla, lo cerco anche parola per parola, e unisco i due elenchi in base alla posizione, non al punteggio. Su 13 domande con un codice il passaggio giusto è primo 13 volte, prima 4.
+
 **Prova della ricostruzione:** tempo: 60s, nessun blocco

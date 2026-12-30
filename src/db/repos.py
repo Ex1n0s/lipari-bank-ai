@@ -6,7 +6,7 @@ from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from src.db.models import Account, ChatMessage, ChatSession, Customer, Movement
+from src.db.models import Account, AdviceCost, ChatMessage, ChatSession, Customer, Movement
 
 
 class ChatRepository:
@@ -63,12 +63,20 @@ class ChatRepository:
 
     async def cost_between(self, inizio: datetime, fine: datetime) -> Decimal:
         """Quanto sono costati i messaggi scritti in un intervallo: la somma, o zero."""
-        speso = await self.session.scalar(
+        chat = await self.session.scalar(
             select(func.coalesce(func.sum(ChatMessage.cost_eur), 0)).where(
                 ChatMessage.created_at >= inizio, ChatMessage.created_at < fine
             )
         )
-        return Decimal(speso or 0)
+        advisor = await self.session.scalar(
+            select(func.coalesce(func.sum(AdviceCost.cost_eur), 0)).where(
+                AdviceCost.created_at >= inizio, AdviceCost.created_at < fine
+            )
+        )
+        return Decimal(chat or 0) + Decimal(advisor or 0)
+
+    def add_advice_cost(self, tokens: int, cost_eur: Decimal, model: str) -> None:
+        self.session.add(AdviceCost(tokens=tokens, cost_eur=cost_eur, model_used=model))
 
 
 # ---- conti e movimenti: si leggono sempre filtrando per il portafoglio di chi chiede

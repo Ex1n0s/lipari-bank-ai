@@ -3,17 +3,22 @@ import uuid
 from datetime import UTC, date, datetime
 from decimal import Decimal
 
+from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
+    JSON,
     BigInteger,
+    Computed,
     Date,
     DateTime,
     ForeignKey,
     Identity,
+    Index,
     Integer,
     Numeric,
     String,
     Text,
 )
+from sqlalchemy.dialects.postgresql import TSVECTOR
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from src.db.session import Base
@@ -55,6 +60,18 @@ class ChatMessage(Base):
 
     session: Mapped["ChatSession"] = relationship(back_populates="messages")
 
+class AdviceCost(Base):
+    __tablename__ = "advice_costs"
+
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=gen_uuid)
+    tokens: Mapped[int] = mapped_column(Integer)
+    cost_eur: Mapped[Decimal] = mapped_column(Numeric(12, 6))
+    model_used: Mapped[str] = mapped_column(String)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(UTC), index=True
+    )
+
+
 class Customer(Base):
     __tablename__ = "customers"
 
@@ -80,3 +97,26 @@ class Movement(Base):
     booking_date: Mapped[date] = mapped_column(Date)  # la data contabile
     description: Mapped[str] = mapped_column(String(200))
     amount: Mapped[Decimal] = mapped_column(Numeric(12, 2))  # negativo = uscita
+
+class DocumentChunk(Base):
+    __tablename__ = "document_chunks"
+    __table_args__ = (
+        # dichiarato anche nel modello: altrimenti la prossima --autogenerate lo cancella
+        Index(
+            "ix_document_chunks_embedding",
+            "embedding",
+            postgresql_using="hnsw",
+            postgresql_ops={"embedding": "vector_cosine_ops"},
+        ),
+        Index("ix_document_chunks_ricerca", "ricerca", postgresql_using="gin"),
+    )
+
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=gen_uuid)
+    document_id: Mapped[str] = mapped_column(String, index=True)
+    chunk_index: Mapped[int] = mapped_column(Integer)
+    content: Mapped[str] = mapped_column(Text)
+    embedding: Mapped[list[float]] = mapped_column(Vector(768))
+    chunk_metadata: Mapped[dict[str, str]] = mapped_column(JSON, default=dict)
+    ricerca: Mapped[str] = mapped_column(
+        TSVECTOR, Computed("to_tsvector('simple'::regconfig, content)", persisted=True)
+    )
