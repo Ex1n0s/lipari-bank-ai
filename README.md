@@ -91,4 +91,11 @@ uv run python -m scripts.misura_recupero
 ```
 - **Scelto:** se nella domanda c'è un codice o una sigla, lo cerco anche parola per parola, e unisco i due elenchi in base alla posizione, non al punteggio. Su 13 domande con un codice il passaggio giusto è primo 13 volte, prima 4.
 
+**Estensione G6, il tempo massimo per ogni fase:**
+```bash
+docker compose up -d
+uv run pytest tests/test_extension_g6.py
+```
+- **Scelto:** ogni fase ha il suo tempo massimo, 3 secondi per riscrivere, 3 per il vettore, 3 per la ricerca e 10 per la risposta. Con il modello in locale sono più lunghi. Se la riscrittura non arriva cerco con le parole dell'utente, e la risposta lo dice.
+
 **Prova della ricostruzione:** tempo: 60s, nessun blocco
