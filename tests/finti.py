@@ -10,8 +10,10 @@ from typing import Any
 import httpx2
 from anthropic import AsyncAnthropic
 from openai import AsyncOpenAI
+from sqlalchemy import QueuePool
 
 from src.auth.deps import UserContext
+from src.db.session import engine
 from src.llm.embedding_client import EmbeddingClient
 from src.llm.rewriter import QueryRewriter
 from src.llm.types import LLMResponse, Message, ToolSpec
@@ -33,6 +35,12 @@ class Registro:
         self.richieste.append(corpo)
         self.percorsi.append(request.url.path)
         return corpo
+
+
+def connessioni_occupate() -> int:
+    pool = engine.pool
+    assert isinstance(pool, QueuePool)
+    return pool.checkedout()
 
 
 def openai_finto(gestore: Gestore, max_retries: int = 2) -> AsyncOpenAI:

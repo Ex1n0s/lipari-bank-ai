@@ -34,6 +34,7 @@ from tests.finti import (
     anthropic_finto,
     chiamata,
     completion,
+    connessioni_occupate,
     messaggio_anthropic,
     openai_finto,
     stream_anthropic,
@@ -432,7 +433,7 @@ async def test_chi_aspetta_il_modello_non_occupa_il_database():
     occupate: list[int] = []
 
     def gestore(r: httpx2.Request) -> httpx2.Response:
-        occupate.append(engine.pool.checkedout())
+        occupate.append(connessioni_occupate())
         if json.loads(r.content).get("stream"):
             return stream_openai(["ok"])
         if len(occupate) == 1:

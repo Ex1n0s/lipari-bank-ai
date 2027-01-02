@@ -15,7 +15,7 @@ from pydantic import BaseModel
 from slowapi.errors import RateLimitExceeded
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from src.api import accounts, advice, auth, categorize, chat, glossary, movements
+from src.api import accounts, advice, agent, auth, categorize, chat, glossary, movements
 from src.config import settings
 from src.db.session import database_risponde
 from src.exceptions import AppError, LLMProviderError, RateLimitError
@@ -193,6 +193,7 @@ app.include_router(categorize.router, responses=ERRORI)
 app.include_router(movements.router, responses=ERRORI)
 app.include_router(accounts.router, responses=ERRORI_CON_DATABASE)
 app.include_router(advice.router)
+app.include_router(agent.router, responses=ERRORI_CON_DATABASE)
 
 @app.exception_handler(RateLimitExceeded)
 async def handle_rate_limit(req: Request, exc: RateLimitExceeded) -> JSONResponse:

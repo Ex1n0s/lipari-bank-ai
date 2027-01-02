@@ -99,3 +99,17 @@ uv run pytest tests/test_extension_g6.py
 - **Scelto:** ogni fase ha il suo tempo massimo, 3 secondi per riscrivere, 3 per il vettore, 3 per la ricerca e 10 per la risposta. Con il modello in locale sono più lunghi. Se la riscrittura non arriva cerco con le parole dell'utente, e la risposta lo dice.
 
 **Prova della ricostruzione:** tempo: 60s, nessun blocco
+
+**Estensione G7, il budget che si stima prima:**
+```bash
+docker compose up -d
+uv run pytest tests/test_extension_g7.py
+```
+Per rifare la misura sulle dieci domande, con il modello vero (in locale ci mette più di dieci minuti):
+```bash
+uv run python -m scripts.misura_agente
+```
+- **Scelta:** prima di ogni chiamata stimo quanto può costare al massimo, e se supera il budget il run si ferma lì. Parto dai token veri della chiamata precedente e stimo solo i messaggi nuovi, contando un token per ogni byte. Su 21 chiamate la stima non è mai stata sotto il vero. Senza stima, con un tetto di 0,04 € il run del test ne spendeva 0,047.
+
+**Decisione G7**
+- il tetto è 8 passi. Ho misurato 9 domande, 6 hanno usato 2 passi e 3 ne hanno usati 3. In due di quelle da 2 passi però il modello ha saltato la ricerca dei conti e ha risposto male, fatte bene ne chiedono almeno 3. La decima, quella con la segnalazione, è andata in timeout sul mio computer, ma di passi ne chiede 6. Con 3 quella domanda non finirebbe mai, con 8 il modello può sbagliarne due e finire lo stesso.

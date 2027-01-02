@@ -27,6 +27,7 @@ from tests.finti import (
     GIULIA,
     MARCO,
     ModelloFisso,
+    connessioni_occupate,
     embedder_finto,
     gestore_embedding,
     openai_finto,
@@ -262,12 +263,12 @@ async def test_mentre_i_modelli_lavorano_la_connessione_e_libera():
 
     class Modello(ModelloFisso):
         async def complete(self, *args: object, **kwargs: object) -> LLMResponse:
-            occupate.append(engine.pool.checkedout())
+            occupate.append(connessioni_occupate())
             return await super().complete([])
 
     class Embedder(EmbeddingClient):
         async def embed_one(self, text: str) -> list[float]:
-            occupate.append(engine.pool.checkedout())
+            occupate.append(connessioni_occupate())
             return vettore(text)
 
     app.dependency_overrides[get_llm_provider] = lambda: Modello("Costa €1.00 [fonte-1].")

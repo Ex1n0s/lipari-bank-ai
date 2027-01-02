@@ -1,6 +1,6 @@
 import asyncio
 import json
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, MutableMapping
 from decimal import Decimal
 from typing import Any
 
@@ -37,7 +37,7 @@ async def leggi_un_pezzo_e_chiudi(corpo: dict[str, str]) -> list[bytes]:
         await primo_arrivato.wait()
         return {"type": "http.disconnect"}
 
-    async def send(messaggio: dict[str, Any]) -> None:
+    async def send(messaggio: MutableMapping[str, Any]) -> None:
         if messaggio.get("body"):
             arrivati.append(messaggio["body"])
             primo_arrivato.set()
